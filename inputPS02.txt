@@ -1,0 +1,20 @@
+NODES 6
+S A B C D G
+EDGES 8
+S A 2
+S B 5
+A C 2
+A D 7
+B D 2
+C D 1
+C G 8
+D G 3
+START S
+GOAL G
+HEURISTICS 6
+S 7
+A 5
+B 4
+C 4
+D 3
+G 0
