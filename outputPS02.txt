@@ -1,0 +1,3 @@
+STATUS: SUCCESS
+PATH: S -> A -> C -> D -> G
+TOTAL_COST: 8

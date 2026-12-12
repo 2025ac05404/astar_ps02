@@ -27,7 +27,7 @@ class InputError(Exception):
 # Parsing / validation
 # --------------------------------------------------------------------------
 def _parse_int(token, what, line_no, minimum=None):
-    """Convert token to int (no sign tricks, no floats) or raise InputError."""
+    """Convert token to int (no floats) or raise InputError."""
     try:
         value = int(token)
     except (ValueError, TypeError):
@@ -46,8 +46,10 @@ def read_input(path):
     node -> list of (neighbour, cost).
     """
     try:
-        with open(path, "r") as fh:
+        with open(path, "r", encoding="utf-8") as fh:
             raw = fh.read().splitlines()
+    except UnicodeError as exc:
+        raise InputError("Invalid UTF-8 in '%s': %s" % (path, exc))
     except FileNotFoundError:
         raise InputError("Input file '%s' not found." % path)
     except OSError as exc:
@@ -142,6 +144,16 @@ def read_input(path):
     if h[goal] != 0:
         raise InputError("h(GOAL) must be 0, got %d." % h[goal])
 
+    # Consistency is checked only along permitted directed edges.
+    for u, neighbours in graph.items():
+        for v, cost in neighbours:
+            if h[u] > cost + h[v]:
+                raise InputError("Inconsistent heuristic on %s -> %s: %d > %d + %d."
+                                 % (u, v, h[u], cost, h[v]))
+
+    if pos != len(lines):
+        raise InputError("Line %d: unexpected extra input record." % lines[pos][0])
+
     return nodes, graph, start, goal, h
 
 
@@ -160,7 +172,7 @@ def a_star(graph, start, goal, h):
     frontier = [(g[start] + h[start], h[start], counter, 0, start)]
 
     while frontier:
-        f, _, _, g_pushed, node = heapq.heappop(frontier)
+        _, _, _, g_pushed, node = heapq.heappop(frontier)
 
         if g_pushed > g[node]:     # stale entry: a cheaper route was found later
             continue
@@ -197,7 +209,7 @@ def write_output(path, route, cost):
         content = "STATUS: SUCCESS\nPATH: %s\nTOTAL_COST: %d\n" % (
             " -> ".join(route), cost)
     try:
-        with open(path, "w") as fh:
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(content)
     except OSError as exc:
         raise InputError("Cannot write '%s': %s" % (path, exc))
